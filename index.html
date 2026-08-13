@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoHelp - Environmental Pollution Reporting & Solutions Platform</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        eco: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        },
+                        ocean: {
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .leaflet-container {
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem;
+            z-index: 10;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased flex flex-col min-h-screen">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-eco-600 to-ocean-500 flex items-center justify-center text-white shadow-md shadow-eco-500/20">
+                    <i class="fa-solid fa-leaf text-2xl"></i>
+                </div>
+                <div>
+                    <span class="text-2xl font-black tracking-tight text-slate-900">Eco<span class="text-eco-600">Help</span></span>
+                    <span class="block text-xs font-medium text-slate-500 tracking-wider uppercase">Environmental Monitor</span>
+                </div>
+            </div>
+
+            <!-- Desktop Nav -->
+            <nav class="hidden lg:flex items-center space-x-1">
+                <button onclick="switchTab('home')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-eco-600 hover:bg-eco-50 transition" data-target="home">Home</button>
+                <button onclick="switchTab('about')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-eco-600 hover:bg-eco-50 transition" data-target="about">About</button>
+                <button onclick="switchTab('map')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-eco-600 hover:bg-eco-50 transition" data-target="map">Map</button>
+                <button onclick="switchTab('reports')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-eco-600 hover:bg-eco-50 transition" data-target="reports">Reports</button>
+                <button onclick="switchTab('solutions')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-eco-600 hover:bg-eco-50 transition" data-target="solutions">Solutions</button>
+                <button onclick="switchTab('dashboard')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-eco-600 hover:bg-eco-50 transition" data-target="dashboard">Dashboard</button>
+                <button onclick="switchTab('dev-solutions')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-eco-600 hover:bg-eco-50 transition flex items-center gap-1" data-target="dev-solutions"><i class="fa-solid fa-code text-xs"></i> Dev Guide</button>
+                <button onclick="switchTab('admin')" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-eco-600 hover:bg-eco-50 transition flex items-center gap-1" data-target="admin"><i class="fa-solid fa-lock text-xs"></i> Admin</button>
+            </nav>
+
+            <div class="flex items-center space-x-3">
+                <button onclick="switchTab('report-form')" class="hidden sm:inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-medium text-sm shadow-lg shadow-eco-600/30 transition transform active:scale-95">
+                    <i class="fa-solid fa-triangle-exclamation mr-2"></i> Report Pollution
+                </button>
+                <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Nav Menu -->
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-4 space-y-1">
+            <button onclick="switchTab('home'); toggleMobileMenu();" class="block w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-eco-50 hover:text-eco-600">Home</button>
+            <button onclick="switchTab('about'); toggleMobileMenu();" class="block w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-eco-50 hover:text-eco-600">About</button>
+            <button onclick="switchTab('map'); toggleMobileMenu();" class="block w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-eco-50 hover:text-eco-600">Pollution Map</button>
+            <button onclick="switchTab('reports'); toggleMobileMenu();" class="block w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-eco-50 hover:text-eco-600">Reports</button>
+            <button onclick="switchTab('solutions'); toggleMobileMenu();" class="block w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-eco-50 hover:text-eco-600">User Solutions</button>
+            <button onclick="switchTab('dashboard'); toggleMobileMenu();" class="block w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-eco-50 hover:text-eco-600">Dashboard</button>
+            <button onclick="switchTab('dev-solutions'); toggleMobileMenu();" class="block w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-eco-50 hover:text-eco-600">Developer & Code Guide</button>
+            <button onclick="switchTab('admin'); toggleMobileMenu();" class="block w-full text-left px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-eco-50 hover:text-eco-600">Admin Panel</button>
+            <button onclick="switchTab('report-form'); toggleMobileMenu();" class="w-full mt-2 flex items-center justify-center px-4 py-2.5 rounded-xl bg-eco-600 text-white font-medium text-sm">
+                <i class="fa-solid fa-triangle-exclamation mr-2"></i> Report Pollution
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow">
+
+        <!-- 1. HOME TAB -->
+        <section id="tab-home" class="tab-content active">
+            <div class="relative overflow-hidden bg-gradient-to-b from-eco-50/60 via-white to-white py-16 lg:py-24">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                    <div class="text-center max-w-3xl mx-auto">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-eco-100 text-eco-800 mb-6">
+                            <i class="fa-solid fa-seedling mr-1.5"></i> Community Environmental Initiative
+                        </span>
+                        <h1 class="text-4xl sm:text-6xl font-black text-slate-900 tracking-tight mb-6">
+                            EcoHelp
+                        </h1>
+                        <p class="text-xl sm:text-2xl font-medium text-eco-700 italic mb-6">
+                            “Report. Locate. Act. Protect Our Environment.”
+                        </p>
+                        <p class="text-base sm:text-lg text-slate-600 mb-10 leading-relaxed">
+                            “EcoHelp is a community-driven platform that helps people identify, report and visualize environmental pollution problems.”
+                        </p>
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <button onclick="switchTab('report-form')" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-semibold text-base shadow-xl shadow-eco-600/30 transition transform hover:-translate-y-0.5">
+                                <i class="fa-solid fa-triangle-exclamation mr-2"></i> Report a Problem
+                            </button>
+                            <button onclick="switchTab('solutions')" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-base shadow-sm transition">
+                                <i class="fa-solid fa-lightbulb mr-2 text-eco-600"></i> User Solutions
+                            </button>
+                            <button onclick="switchTab('dev-solutions')" class="w-full sm:w-auto px-6 py-4 rounded-xl text-slate-600 hover:text-eco-600 font-semibold text-base transition">
+                                <i class="fa-solid fa-code mr-1"></i> Developer Guide
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Major Categories -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="text-center max-w-2xl mx-auto mb-12">
+                    <h2 class="text-3xl font-bold text-slate-900 tracking-tight">Focus Categories</h2>
+                    <p class="text-slate-600 mt-2">Targeting primary environmental challenges with direct resolution workflows.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm hover:shadow-md transition group">
+                        <div class="w-14 h-14 rounded-xl bg-slate-100 flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition duration-300">🌫️</div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Air Pollution</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-6">Industrial emissions, vehicular particulate matter, and smoke reducing air quality.</p>
+                        <button onclick="switchTab('solutions')" class="text-eco-600 font-semibold text-sm inline-flex items-center hover:text-eco-700">View Actionable Fixes <i class="fa-solid fa-chevron-right ml-1.5 text-xs"></i></button>
+                    </div>
+                    <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm hover:shadow-md transition group">
+                        <div class="w-14 h-14 rounded-xl bg-slate-100 flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition duration-300">💧</div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Water Pollution</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-6">Sewage, industrial effluent, plastic waste, and chemical dumping in water bodies.</p>
+                        <button onclick="switchTab('solutions')" class="text-eco-600 font-semibold text-sm inline-flex items-center hover:text-eco-700">View Actionable Fixes <i class="fa-solid fa-chevron-right ml-1.5 text-xs"></i></button>
+                    </div>
+                    <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm hover:shadow-md transition group">
+                        <div class="w-14 h-14 rounded-xl bg-slate-100 flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition duration-300">🔊</div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Sound Pollution</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-6">Heavy urban traffic, continuous horn noise, and high-decibel machinery.</p>
+                        <button onclick="switchTab('solutions')" class="text-eco-600 font-semibold text-sm inline-flex items-center hover:text-eco-700">View Actionable Fixes <i class="fa-solid fa-chevron-right ml-1.5 text-xs"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Statistics Cards -->
+            <div class="bg-slate-900 text-white py-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center max-w-2xl mx-auto mb-12">
+                        <h2 class="text-3xl font-bold tracking-tight">Live Platform Statistics</h2>
+                        <p class="text-slate-400 mt-2">Calculated in real-time from your browser LocalStorage.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-6 text-center">
+                            <div class="text-slate-400 text-sm font-medium uppercase tracking-wider mb-2">Total Reports</div>
+                            <div id="stat-total" class="text-4xl font-black text-eco-400">0</div>
+                        </div>
+                        <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-6 text-center">
+                            <div class="text-slate-400 text-sm font-medium uppercase tracking-wider mb-2">Air Pollution Reports</div>
+                            <div id="stat-air" class="text-4xl font-black text-sky-400">0</div>
+                        </div>
+                        <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-6 text-center">
+                            <div class="text-slate-400 text-sm font-medium uppercase tracking-wider mb-2">Water Pollution Reports</div>
+                            <div id="stat-water" class="text-4xl font-black text-blue-400">0</div>
+                        </div>
+                        <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-6 text-center">
+                            <div class="text-slate-400 text-sm font-medium uppercase tracking-wider mb-2">Sound Pollution Reports</div>
+                            <div id="stat-sound" class="text-4xl font-black text-amber-400">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. ABOUT TAB -->
+        <section id="tab-about" class="tab-content">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <span class="text-eco-600 font-semibold text-sm uppercase tracking-wider">Project Concept</span>
+                    <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mt-2 mb-4">About EcoHelp Project</h2>
+                    <p class="text-slate-600 text-base sm:text-lg">
+                        Developed as a frontend college project to bridge community observation and local resolution tracking without needing backend infrastructure.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-20">
+                    <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-3xl mb-4">🌫️</div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Air Pollution</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">Industrial emissions, vehicle exhaust, smoke, and particulate matter causing severe respiratory and atmospheric issues.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-3xl mb-4">💧</div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Water Pollution</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">Sewage, industrial effluents, plastics, and toxic chemical runoff threatening aquatic ecosystems.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-3xl mb-4">🔊</div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Sound Pollution</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">Traffic congestion, unmonitored construction noise, and persistent urban honking.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. POLLUTION MAP TAB -->
+        <section id="tab-map" class="tab-content">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-slate-900 tracking-tight">Interactive Pollution Map</h2>
+                        <p class="text-slate-600 text-sm mt-1">Leaflet & OpenStreetMap visualization driven purely by LocalStorage records.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm">
+                        <button onclick="filterMap('All')" class="map-filter-btn px-4 py-2 rounded-lg text-xs font-semibold bg-eco-600 text-white transition" data-filter="All">All</button>
+                        <button onclick="filterMap('Air')" class="map-filter-btn px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition" data-filter="Air">Air</button>
+                        <button onclick="filterMap('Water')" class="map-filter-btn px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition" data-filter="Water">Water</button>
+                        <button onclick="filterMap('Sound')" class="map-filter-btn px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition" data-filter="Sound">Sound</button>
+                    </div>
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+                    <div id="leaflet-map" style="height: 600px;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. REPORT PROBLEM FORM TAB -->
+        <section id="tab-report-form" class="tab-content">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
+                    <div class="bg-gradient-to-r from-eco-600 to-ocean-500 px-8 py-8 text-white">
+                        <span class="inline-block px-3 py-1 bg-white/25 rounded-full text-xs font-semibold mb-2">Community Action</span>
+                        <h2 class="text-2xl sm:text-3xl font-black">Report an Environmental Problem</h2>
+                        <p class="text-white/90 text-sm mt-1">Submit records directly into browser LocalStorage for immediate map display.</p>
+                    </div>
+
+                    <form id="pollution-form" onsubmit="handleFormSubmit(event)" class="p-8 space-y-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">Your Name</label>
+                                <input type="text" id="reporter-name" placeholder="Enter your full name" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm">
+                            </div>
+                            <div class="flex items-center pt-6">
+                                <label class="relative flex items-center cursor-pointer">
+                                    <input type="checkbox" id="is-anonymous" class="sr-only peer">
+                                    <div class="w-6 h-6 bg-slate-200 peer-focus:outline-none rounded-md peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-md after:h-5 after:w-5 after:transition-all peer-checked:bg-eco-600"></div>
+                                    <span class="ml-3 text-sm font-semibold text-slate-700 select-none">Submit Anonymously</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">Pollution Type *</label>
+                                <select id="pollution-type" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm bg-white">
+                                    <option value="" disabled selected>Select category</option>
+                                    <option value="Air">Air Pollution</option>
+                                    <option value="Water">Water Pollution</option>
+                                    <option value="Sound">Sound Pollution</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">Problem Title *</label>
+                                <input type="text" id="problem-title" required placeholder="e.g., Heavy Smoke from Factory" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">Full Description *</label>
+                            <textarea id="problem-desc" required rows="4" placeholder="Describe the environmental issue..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm"></textarea>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <label class="block text-sm font-semibold text-slate-700">Location & Coordinates *</label>
+                                <button type="button" onclick="fetchCurrentLocation()" class="px-4 py-2 rounded-xl bg-eco-50 hover:bg-eco-100 text-eco-700 text-xs font-semibold transition flex items-center">
+                                    <i class="fa-solid fa-location-crosshairs mr-1.5"></i> Use My Current Location
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="sm:col-span-1">
+                                    <input type="text" id="location-name" required placeholder="City / Area Name" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm">
+                                </div>
+                                <div>
+                                    <input type="number" step="any" id="latitude" required placeholder="Latitude" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm">
+                                </div>
+                                <div>
+                                    <input type="number" step="any" id="longitude" required placeholder="Longitude" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">Severity Level *</label>
+                                <select id="severity" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm bg-white">
+                                    <option value="" disabled selected>Select severity</option>
+                                    <option value="Low">Low Severity</option>
+                                    <option value="Medium">Medium Severity</option>
+                                    <option value="High">High Severity</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">Date *</label>
+                                <input type="date" id="report-date" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-eco-500 text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">Upload Evidence Image (Optional)</label>
+                            <input type="file" id="report-image" accept="image/*" class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-eco-50 file:text-eco-700 hover:file:bg-eco-100 cursor-pointer">
+                        </div>
+
+                        <div class="pt-4">
+                            <button type="submit" class="w-full py-4 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-bold text-base shadow-lg shadow-eco-600/30 transition">
+                                <i class="fa-solid fa-paper-plane mr-2"></i> Submit Report
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. REPORTS PAGE TAB -->
+        <section id="tab-reports" class="tab-content">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-slate-900 tracking-tight">All Pollution Reports</h2>
+                        <p class="text-slate-600 text-sm mt-1">Saved persistently in browser LocalStorage.</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row items-center gap-3">
+                        <div class="relative w-full sm:w-64">
+                            <i class="fa-solid fa-search absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                            <input type="text" id="reports-search" oninput="renderReportsList()" placeholder="Search reports..." class="w-full pl-10 pr-4 py-2.5 bg-white rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500">
+                        </div>
+                        <select id="reports-filter" onchange="renderReportsList()" class="w-full sm:w-auto px-4 py-2.5 bg-white rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500">
+                            <option value="All">All Categories / Severities</option>
+                            <optgroup label="Pollution Type">
+                                <option value="Air">Air Pollution</option>
+                                <option value="Water">Water Pollution</option>
+                                <option value="Sound">Sound Pollution</option>
+                            </optgroup>
+                            <optgroup label="Severity">
+                                <option value="High">High Severity</option>
+                                <option value="Medium">Medium Severity</option>
+                                <option value="Low">Low Severity</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+                <div id="reports-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </section>
+
+        <!-- 6. USER SOLUTIONS TAB (Direct Solutions for Users) -->
+        <section id="tab-solutions" class="tab-content">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <span class="inline-block px-3 py-1 bg-eco-100 text-eco-800 rounded-full text-xs font-semibold mb-3">User & Community Action</span>
+                    <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-4">Direct Solutions for Everyday Citizens</h2>
+                    <p class="text-slate-600 text-base">Immediate, practical steps you can take today to resolve and prevent environmental problems in your neighborhood.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+                    <!-- Air User Solutions -->
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-2xl mb-6">🌫️</div>
+                            <h3 class="text-xl font-bold text-slate-900 mb-4">Fixing Air Pollution</h3>
+                            <ul class="space-y-3 text-sm text-slate-600 mb-6">
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Switch to Public Transit or Carpooling:</strong> Reduces single-occupancy vehicle exhaust emissions by up to 60%.</li>
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Regular Vehicle Servicing:</strong> Keep air filters and catalytic converters clean to prevent toxic tailpipe soot.</li>
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Plant Indoor & Outdoor Trees:</strong> Species like Areca Palm and Snake Plant absorb particulate matter locally.</li>
+                            </ul>
+                        </div>
+                        <button onclick="switchTab('report-form')" class="w-full py-3 bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold text-xs rounded-xl transition">
+                            Report Air Violation <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+
+                    <!-- Water User Solutions -->
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mb-6">💧</div>
+                            <h3 class="text-xl font-bold text-slate-900 mb-4">Fixing Water Pollution</h3>
+                            <ul class="space-y-3 text-sm text-slate-600 mb-6">
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Zero Plastic Dumping:</strong> Avoid throwing single-use plastics or oils down household drains or into local streams.</li>
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Community Clean-up Drives:</strong> Organize weekend clean-ups around local ponds, lakes, and drainage channels.</li>
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Eco-Friendly Cleaners:</strong> Use biodegradable soaps and non-toxic detergents to prevent groundwater poisoning.</li>
+                            </ul>
+                        </div>
+                        <button onclick="switchTab('report-form')" class="w-full py-3 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs rounded-xl transition">
+                            Report Water Violation <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+
+                    <!-- Sound User Solutions -->
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-6">🔊</div>
+                            <h3 class="text-xl font-bold text-slate-900 mb-4">Fixing Sound Pollution</h3>
+                            <ul class="space-y-3 text-sm text-slate-600 mb-6">
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Eliminate Needless Honking:</strong> Practice disciplined driving without horn usage in residential and school zones.</li>
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Acoustic Insulation:</strong> Install double-glazed windows if living near high-traffic urban junctions.</li>
+                                <li class="flex items-start"><i class="fa-solid fa-circle-check text-eco-600 mt-1 mr-3 flex-shrink-0"></i> <strong>Quiet Zone Enforcement:</strong> Request local authorities to install official "No Honking" signs outside hospitals and schools.</li>
+                            </ul>
+                        </div>
+                        <button onclick="switchTab('report-form')" class="w-full py-3 bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold text-xs rounded-xl transition">
+                            Report Noise Violation <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. DEVELOPER & ARCHITECTURE GUIDE (Direct Solutions for Developers) -->
+        <section id="tab-dev-solutions" class="tab-content">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-semibold mb-3">Frontend Architecture Guide</span>
+                    <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-4">Direct Solutions for Developers</h2>
+                    <p class="text-slate-600 text-base">How this project is engineered without a backend server, and how you can extend or scale it for a production environment.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+                    <!-- LocalStorage Persistence Solution -->
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center space-x-3 mb-4">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-database"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900">Data Persistence via LocalStorage</h3>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                            Instead of MongoDB or MySQL, EcoHelp serializes reports into a JSON array and stores them under the key <code class="bg-slate-100 px-2 py-0.5 rounded text-indigo-600 font-mono text-xs">ecohelp_reports</code> in the browser.
+                        </p>
+                        <div class="bg-slate-900 text-slate-200 p-4 rounded-xl font-mono text-xs overflow-x-auto">
+                            <span class="text-indigo-400">// Reusable Data Layer Function</span><br>
+                            <span class="text-purple-400">function</span> <span class="text-yellow-300">saveReport</span>(reportObj) {<br>
+                            &nbsp;&nbsp;<span class="text-purple-400">const</span> reports = <span class="text-yellow-300">getReports</span>();<br>
+                            &nbsp;&nbsp;reports.<span class="text-blue-400">unshift</span>(reportObj);<br>
+                            &nbsp;&nbsp;localStorage.<span class="text-blue-400">setItem</span>(<span class="text-green-300">"ecohelp_reports"</span>, JSON.<span class="text-blue-400">stringify</span>(reports));<br>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Mapping Solution -->
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center space-x-3 mb-4">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-map"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900">Interactive Map Rendering</h3>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                            Uses <code class="bg-slate-100 px-2 py-0.5 rounded text-indigo-600 font-mono text-xs">Leaflet.js</code> with <code class="bg-slate-100 px-2 py-0.5 rounded text-indigo-600 font-mono text-xs">OpenStreetMap</code> tile layers. When reports are loaded, custom HTML div markers are dynamically pinned with popup modals.
+                        </p>
+                        <div class="bg-slate-900 text-slate-200 p-4 rounded-xl font-mono text-xs overflow-x-auto">
+                            <span class="text-indigo-400">// Map Pin Injection</span><br>
+                            <span class="text-purple-400">const</span> marker = L.<span class="text-yellow-300">marker</span>([lat, lng], { icon: customIcon });<br>
+                            marker.<span class="text-yellow-300">bindPopup</span>(popupHtml);<br>
+                            markersLayer.<span class="text-yellow-300">addLayer</span>(marker);
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scaling Roadmap for Production -->
+                <div class="bg-indigo-50/60 border border-indigo-100 rounded-3xl p-8 sm:p-10">
+                    <h3 class="text-xl font-bold text-slate-900 mb-4">How to Scale this Project into a Full-Stack App</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm text-slate-700">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm">
+                            <div class="font-bold text-indigo-600 mb-2">1. Backend API</div>
+                            <p class="text-xs text-slate-600">Replace LocalStorage helper functions with <code class="bg-slate-100 px-1 rounded">fetch('/api/reports')</code> connected to a Node.js / Express server.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm">
+                            <div class="font-bold text-indigo-600 mb-2">2. Database Storage</div>
+                            <p class="text-xs text-slate-600">Store JSON report arrays in MongoDB or PostgreSQL with geospatial indexing for fast coordinate searches.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm">
+                            <div class="font-bold text-indigo-600 mb-2">3. Authentication</div>
+                            <p class="text-xs text-slate-600">Implement JWT or Firebase Auth for secure Admin role-based verification workflows.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. DASHBOARD TAB -->
+        <section id="tab-dashboard" class="tab-content">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-900 tracking-tight">Analytics Dashboard</h2>
+                    <p class="text-slate-600 text-sm mt-1">Calculated dynamically from LocalStorage state.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-10">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-slate-500 text-xs font-semibold uppercase mb-1">Total Reports</div>
+                        <div id="dash-total" class="text-3xl font-black text-slate-900">0</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-slate-500 text-xs font-semibold uppercase mb-1">Air Reports</div>
+                        <div id="dash-air" class="text-3xl font-black text-sky-500">0</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-slate-500 text-xs font-semibold uppercase mb-1">Water Reports</div>
+                        <div id="dash-water" class="text-3xl font-black text-blue-500">0</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-slate-500 text-xs font-semibold uppercase mb-1">Sound Reports</div>
+                        <div id="dash-sound" class="text-3xl font-black text-amber-500">0</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-slate-500 text-xs font-semibold uppercase mb-1">High Severity</div>
+                        <div id="dash-high" class="text-3xl font-black text-red-500">0</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="text-slate-500 text-xs font-semibold uppercase mb-1">Resolved</div>
+                        <div id="dash-resolved" class="text-3xl font-black text-eco-600">0</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col items-center">
+                        <h3 class="font-bold text-slate-800 text-base mb-4 w-full text-left">Reports by Pollution Type</h3>
+                        <div class="w-full h-64 flex items-center justify-center"><canvas id="chartType"></canvas></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col items-center">
+                        <h3 class="font-bold text-slate-800 text-base mb-4 w-full text-left">Reports by Severity</h3>
+                        <div class="w-full h-64 flex items-center justify-center"><canvas id="chartSeverity"></canvas></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col items-center">
+                        <h3 class="font-bold text-slate-800 text-base mb-4 w-full text-left">Reports Status Breakdown</h3>
+                        <div class="w-full h-64 flex items-center justify-center"><canvas id="chartStatus"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. ADMIN DASHBOARD TAB -->
+        <section id="tab-admin" class="tab-content">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                    <div>
+                        <span class="inline-block px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-semibold mb-1">Demonstration Mode</span>
+                        <h2 class="text-3xl font-bold text-slate-900 tracking-tight">Admin Management Panel</h2>
+                        <p class="text-slate-600 text-sm mt-1">Update status and manage records stored in LocalStorage.</p>
+                    </div>
+                    <div class="w-full sm:w-72">
+                        <input type="text" id="admin-search" oninput="renderAdminTable()" placeholder="Search records..." class="w-full px-4 py-2.5 bg-white rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500">
+                    </div>
+                </div>
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-4 px-6">ID & Title</th>
+                                    <th class="py-4 px-6">Type</th>
+                                    <th class="py-4 px-6">Location</th>
+                                    <th class="py-4 px-6">Severity</th>
+                                    <th class="py-4 px-6">Status</th>
+                                    <th class="py-4 px-6 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body" class="divide-y divide-slate-200 text-sm text-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Report Details Modal -->
+    <div id="report-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-8 relative">
+            <button onclick="closeReportModal()" class="absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-eco-600 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-leaf"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-black text-slate-900">EcoHelp</span>
+                    <p class="text-xs text-slate-500">College Frontend Project — LocalStorage & Leaflet Integration.</p>
+                </div>
+            </div>
+            <div class="text-xs text-slate-500 text-center md:text-right">
+                &copy; 2026 EcoHelp Platform. Report. Locate. Act. Protect Our Environment.
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        const STORAGE_KEY = "ecohelp_reports";
+
+        function initializeDefaultData() {
+            if (!localStorage.getItem(STORAGE_KEY)) {
+                const sampleReports = [
+                    {
+                        id: "EH-2026-001",
+                        reporter: "Aarav Sharma",
+                        isAnonymous: false,
+                        type: "Air",
+                        title: "Heavy Industrial Smoke",
+                        description: "Thick dark smoke observed discharging from manufacturing unit during evening hours.",
+                        latitude: 19.9975,
+                        longitude: 73.7898,
+                        location: "Nashik Industrial Area",
+                        severity: "High",
+                        date: "2026-08-10",
+                        status: "Submitted",
+                        image: null
+                    },
+                    {
+                        id: "EH-2026-002",
+                        reporter: "Priya Patel",
+                        isAnonymous: false,
+                        type: "Water",
+                        title: "Plastic & Effluent Dumping",
+                        description: "Municipal drain carrying solid plastic waste and chemical runoff directly into the river stream.",
+                        latitude: 18.5204,
+                        longitude: 73.8567,
+                        location: "Pune Riverside",
+                        severity: "High",
+                        date: "2026-08-11",
+                        status: "Under Review",
+                        image: null
+                    },
+                    {
+                        id: "EH-2026-003",
+                        reporter: "Anonymous",
+                        isAnonymous: true,
+                        type: "Sound",
+                        title: "Unnecessary Heavy Honking",
+                        description: "Commercial traffic junction experiencing continuous illegal honking causing severe acoustic distress.",
+                        latitude: 19.0760,
+                        longitude: 72.8777,
+                        location: "Mumbai Central Junction",
+                        severity: "Medium",
+                        date: "2026-08-12",
+                        status: "Verified",
+                        image: null
+                    }
+                ];
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleReports));
+            }
+        }
+
+        function getReports() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveReport(reportObj) {
+            const reports = getReports();
+            reports.unshift(reportObj);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+            updateStatistics();
+        }
+
+        function deleteReport(id) {
+            let reports = getReports();
+            reports = reports.filter(r => r.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+            refreshAllViews();
+        }
+
+        function updateReportStatus(id, newStatus) {
+            const reports = getReports();
+            const report = reports.find(r => r.id === id);
+            if (report) {
+                report.status = newStatus;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+                refreshAllViews();
+            }
+        }
+
+        function getReportById(id) {
+            const reports = getReports();
+            return reports.find(r => r.id === id);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('bg-eco-50', 'text-eco-600'));
+            
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if (targetTab) {
+                targetTab.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            document.querySelectorAll(`.nav-btn[data-target="${tabId}"]`).forEach(el => {
+                el.classList.add('bg-eco-50', 'text-eco-600');
+            });
+
+            if (tabId === 'map') {
+                setTimeout(() => { map.invalidateSize(); }, 200);
+            } else if (tabId === 'reports') {
+                renderReportsList();
+            } else if (tabId === 'dashboard') {
+                renderDashboardCharts();
+            } else if (tabId === 'admin') {
+                renderAdminTable();
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function updateStatistics() {
+            const reports = getReports();
+            const total = reports.length;
+            const air = reports.filter(r => r.type === 'Air').length;
+            const water = reports.filter(r => r.type === 'Water').length;
+            const sound = reports.filter(r => r.type === 'Sound').length;
+            const high = reports.filter(r => r.severity === 'High').length;
+            const resolved = reports.filter(r => r.status === 'Resolved').length;
+
+            if(document.getElementById('stat-total')) document.getElementById('stat-total').innerText = total;
+            if(document.getElementById('stat-air')) document.getElementById('stat-air').innerText = air;
+            if(document.getElementById('stat-water')) document.getElementById('stat-water').innerText = water;
+            if(document.getElementById('stat-sound')) document.getElementById('stat-sound').innerText = sound;
+
+            if(document.getElementById('dash-total')) document.getElementById('dash-total').innerText = total;
+            if(document.getElementById('dash-air')) document.getElementById('dash-air').innerText = air;
+            if(document.getElementById('dash-water')) document.getElementById('dash-water').innerText = water;
+            if(document.getElementById('dash-sound')) document.getElementById('dash-sound').innerText = sound;
+            if(document.getElementById('dash-high')) document.getElementById('dash-high').innerText = high;
+            if(document.getElementById('dash-resolved')) document.getElementById('dash-resolved').innerText = resolved;
+        }
+
+        let map;
+        let markersLayer = L.layerGroup();
+
+        function initMap() {
+            map = L.map('leaflet-map').setView([20.5937, 78.9629], 5);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+            markersLayer.addTo(map);
+            loadMapMarkers('All');
+        }
+
+        function loadMapMarkers(filterType) {
+            markersLayer.clearLayers();
+            const reports = getReports();
+
+            reports.forEach(report => {
+                if (filterType !== 'All' && report.type !== filterType) return;
+
+                if (report.latitude && report.longitude) {
+                    let iconEmoji = '📍';
+                    if (report.type === 'Air') iconEmoji = '🌫️';
+                    if (report.type === 'Water') iconEmoji = '💧';
+                    if (report.type === 'Sound') iconEmoji = '🔊';
+
+                    const customIcon = L.divIcon({
+                        className: 'custom-div-icon',
+                        html: `<div style="background-color: white; border: 2px solid #16a34a; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);">${iconEmoji}</div>`,
+                        iconSize: [36, 36],
+                        iconAnchor: [18, 18]
+                    });
+
+                    const marker = L.marker([report.latitude, report.longitude], { icon: customIcon });
+
+                    marker.bindPopup(`
+                        <div style="font-family: inherit; min-width: 200px;">
+                            <span style="font-size: 10px; font-weight: bold; background: #dcfce7; color: #15803d; padding: 2px 8px; border-radius: 9999px;">${report.type} Pollution</span>
+                            <h4 style="font-weight: 800; font-size: 14px; margin: 6px 0 4px 0; color: #0f172a;">${report.title}</h4>
+                            <p style="font-size: 12px; color: #475569; margin: 0 0 8px 0;">${report.location}</p>
+                            <button onclick="openReportDetails('${report.id}')" style="background: #16a34a; color: white; border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">View Details</button>
+                        </div>
+                    `);
+                    markersLayer.addLayer(marker);
+                }
+            });
+        }
+
+        function filterMap(type) {
+            document.querySelectorAll('.map-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-eco-600', 'text-white');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                if(btn.getAttribute('data-filter') === type) {
+                    btn.classList.add('bg-eco-600', 'text-white');
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                }
+            });
+            loadMapMarkers(type);
+        }
+
+        function fetchCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(position => {
+                    document.getElementById('latitude').value = position.coords.latitude.toFixed(4);
+                    document.getElementById('longitude').value = position.coords.longitude.toFixed(4);
+                    document.getElementById('location-name').value = "Current GPS Location";
+                }, error => {
+                    alert("Unable to retrieve your location. Please enter manually.");
+                });
+            } else {
+                alert("Geolocation is not supported by your browser.");
+            }
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('reporter-name').value || "Anonymous";
+            const isAnonymous = document.getElementById('is-anonymous').checked;
+            const type = document.getElementById('pollution-type').value;
+            const title = document.getElementById('problem-title').value;
+            const description = document.getElementById('problem-desc').value;
+            const location = document.getElementById('location-name').value;
+            const latitude = parseFloat(document.getElementById('latitude').value);
+            const longitude = parseFloat(document.getElementById('longitude').value);
+            const severity = document.getElementById('severity').value;
+            const date = document.getElementById('report-date').value;
+
+            const count = getReports().length + 1;
+            const reportId = `EH-2026-${String(count).padStart(3, '0')}`;
+
+            const imageInput = document.getElementById('report-image');
+            if (imageInput.files && imageInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    completeSubmission(reportId, name, isAnonymous, type, title, description, location, latitude, longitude, severity, date, e.target.result);
+                };
+                reader.readAsDataURL(imageInput.files[0]);
+            } else {
+                completeSubmission(reportId, name, isAnonymous, type, title, description, location, latitude, longitude, severity, date, null);
+            }
+        }
+
+        function completeSubmission(id, reporter, isAnonymous, type, title, description, location, latitude, longitude, severity, date, image) {
+            const newReport = {
+                id,
+                reporter: isAnonymous ? "Anonymous" : reporter,
+                isAnonymous,
+                type,
+                title,
+                description,
+                latitude,
+                longitude,
+                location,
+                severity,
+                date,
+                status: "Submitted",
+                image
+            };
+
+            saveReport(newReport);
+            alert(`Report submitted successfully!\n\nYour Report ID is: ${id}`);
+            document.getElementById('pollution-form').reset();
+            refreshAllViews();
+            switchTab('reports');
+        }
+
+        function renderReportsList() {
+            const grid = document.getElementById('reports-grid');
+            grid.innerHTML = '';
+
+            const searchQuery = document.getElementById('reports-search').value.toLowerCase();
+            const filterValue = document.getElementById('reports-filter').value;
+            const reports = getReports();
+
+            const filtered = reports.filter(r => {
+                const matchesSearch = r.title.toLowerCase().includes(searchQuery) || 
+                                      r.location.toLowerCase().includes(searchQuery) || 
+                                      r.id.toLowerCase().includes(searchQuery);
+                if (!matchesSearch) return false;
+                if (filterValue === 'All') return true;
+                if (filterValue === 'Air' || filterValue === 'Water' || filterValue === 'Sound') return r.type === filterValue;
+                if (filterValue === 'High' || filterValue === 'Medium' || filterValue === 'Low') return r.severity === filterValue;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-500">No pollution reports found matching your criteria.</div>`;
+                return;
+            }
+
+            filtered.forEach(r => {
+                let badgeColor = 'bg-eco-100 text-eco-800';
+                if(r.severity === 'High') badgeColor = 'bg-red-100 text-red-800';
+                if(r.severity === 'Medium') badgeColor = 'bg-amber-100 text-amber-800';
+
+                let typeEmoji = '🌫️';
+                if(r.type === 'Water') typeEmoji = '💧';
+                if(r.type === 'Sound') typeEmoji = '🔊';
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition p-6 flex flex-col justify-between cursor-pointer';
+                card.onclick = () => openReportDetails(r.id);
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-bold text-slate-500">${r.id}</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold ${badgeColor}">${r.severity} Severity</span>
+                        </div>
+                        <div class="flex items-center space-x-2 mb-2">
+                            <span class="text-xl">${typeEmoji}</span>
+                            <span class="text-xs font-bold text-eco-700 uppercase tracking-wider">${r.type} Pollution</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-2 line-clamp-1">${r.title}</h3>
+                        <p class="text-xs text-slate-500 mb-4 flex items-center"><i class="fa-solid fa-location-dot mr-1.5 text-eco-600"></i> ${r.location}</p>
+                        <p class="text-xs text-slate-600 line-clamp-2 mb-6">${r.description}</p>
+                    </div>
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="text-slate-400"><i class="fa-regular fa-calendar mr-1"></i> ${r.date}</span>
+                        <span class="font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">${r.status}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function openReportDetails(id) {
+            const report = getReportById(id);
+            if (!report) return;
+
+            const modalContent = document.getElementById('modal-content');
+            modalContent.innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold text-eco-600">${report.id}</span>
+                            <h3 class="text-2xl font-black text-slate-900 mt-1">${report.title}</h3>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-eco-100 text-eco-800">${report.severity} Severity</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+                        <div class="bg-slate-50 p-3 rounded-xl">
+                            <span class="block text-slate-400 font-medium">Pollution Type</span>
+                            <span class="font-bold text-slate-800 text-sm mt-0.5 block">${report.type}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl">
+                            <span class="block text-slate-400 font-medium">Status</span>
+                            <span class="font-bold text-slate-800 text-sm mt-0.5 block">${report.status}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl">
+                            <span class="block text-slate-400 font-medium">Date Reported</span>
+                            <span class="font-bold text-slate-800 text-sm mt-0.5 block">${report.date}</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Description</h4>
+                        <p class="text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl">${report.description}</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div class="bg-slate-50 p-3 rounded-xl">
+                            <span class="block text-slate-400 font-medium">Location</span>
+                            <span class="font-bold text-slate-800 text-sm mt-0.5 block">${report.location}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl">
+                            <span class="block text-slate-400 font-medium">Coordinates</span>
+                            <span class="font-bold text-slate-800 text-sm mt-0.5 block">${report.latitude}, ${report.longitude}</span>
+                        </div>
+                    </div>
+
+                    ${report.image ? `
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Uploaded Evidence</h4>
+                            <img src="${report.image}" alt="Evidence" class="w-full h-48 object-cover rounded-xl border border-slate-200">
+                        </div>
+                    ` : ''}
+
+                    <div class="pt-4 flex items-center justify-end space-x-3">
+                        <button onclick="closeReportModal()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Close</button>
+                        <button onclick="closeReportModal(); switchTab('map'); map.setView([${report.latitude}, ${report.longitude}], 14);" class="px-5 py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-semibold text-sm shadow-md transition">
+                            <i class="fa-solid fa-map-location-dot mr-2"></i> View on Map
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('report-modal').classList.remove('hidden');
+            document.getElementById('report-modal').classList.add('flex');
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+            document.getElementById('report-modal').classList.remove('flex');
+        }
+
+        let chartTypeInstance = null;
+        let chartSeverityInstance = null;
+        let chartStatusInstance = null;
+
+        function renderDashboardCharts() {
+            const reports = getReports();
+            const airCount = reports.filter(r => r.type === 'Air').length;
+            const waterCount = reports.filter(r => r.type === 'Water').length;
+            const soundCount = reports.filter(r => r.type === 'Sound').length;
+
+            const highCount = reports.filter(r => r.severity === 'High').length;
+            const medCount = reports.filter(r => r.severity === 'Medium').length;
+            const lowCount = reports.filter(r => r.severity === 'Low').length;
+
+            const submittedCount = reports.filter(r => r.status === 'Submitted').length;
+            const reviewCount = reports.filter(r => r.status === 'Under Review').length;
+            const verifiedCount = reports.filter(r => r.status === 'Verified').length;
+            const resolvedCount = reports.filter(r => r.status === 'Resolved').length;
+
+            const ctxType = document.getElementById('chartType').getContext('2d');
+            if(chartTypeInstance) chartTypeInstance.destroy();
+            chartTypeInstance = new Chart(ctxType, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Air', 'Water', 'Sound'],
+                    datasets: [{ data: [airCount, waterCount, soundCount], backgroundColor: ['#0ea5e9', '#3b82f6', '#f59e0b'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            const ctxSev = document.getElementById('chartSeverity').getContext('2d');
+            if(chartSeverityInstance) chartSeverityInstance.destroy();
+            chartSeverityInstance = new Chart(ctxSev, {
+                type: 'bar',
+                data: {
+                    labels: ['High', 'Medium', 'Low'],
+                    datasets: [{ label: 'Reports', data: [highCount, medCount, lowCount], backgroundColor: ['#ef4444', '#f59e0b', '#22c55e'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+            });
+
+            const ctxStatus = document.getElementById('chartStatus').getContext('2d');
+            if(chartStatusInstance) chartStatusInstance.destroy();
+            chartStatusInstance = new Chart(ctxStatus, {
+                type: 'pie',
+                data: {
+                    labels: ['Submitted', 'Under Review', 'Verified', 'Resolved'],
+                    datasets: [{ data: [submittedCount, reviewCount, verifiedCount, resolvedCount], backgroundColor: ['#94a3b8', '#38bdf8', '#818cf8', '#22c55e'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-table-body');
+            tbody.innerHTML = '';
+
+            const searchQuery = document.getElementById('admin-search').value.toLowerCase();
+            const reports = getReports();
+            const filtered = reports.filter(r => r.title.toLowerCase().includes(searchQuery) || r.id.toLowerCase().includes(searchQuery) || r.location.toLowerCase().includes(searchQuery));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">No records found.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(r => {
+                let badgeColor = 'bg-eco-100 text-eco-800';
+                if(r.severity === 'High') badgeColor = 'bg-red-100 text-red-800';
+                if(r.severity === 'Medium') badgeColor = 'bg-amber-100 text-amber-800';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-4 px-6"><span class="block font-bold text-slate-900">${r.title}</span><span class="text-xs text-slate-400">${r.id}</span></td>
+                    <td class="py-4 px-6 font-semibold text-slate-600">${r.type}</td>
+                    <td class="py-4 px-6 text-slate-600">${r.location}</td>
+                    <td class="py-4 px-6"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeColor}">${r.severity}</span></td>
+                    <td class="py-4 px-6">
+                        <select onchange="updateReportStatus('${r.id}', this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-eco-500">
+                            <option value="Submitted" ${r.status === 'Submitted' ? 'selected' : ''}>Submitted</option>
+                            <option value="Under Review" ${r.status === 'Under Review' ? 'selected' : ''}>Under Review</option>
+                            <option value="Verified" ${r.status === 'Verified' ? 'selected' : ''}>Verified</option>
+                            <option value="Resolved" ${r.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                        </select>
+                    </td>
+                    <td class="py-4 px-6 text-right space-x-2">
+                        <button onclick="openReportDetails('${r.id}')" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="View"><i class="fa-solid fa-eye text-xs"></i></button>
+                        <button onclick="deleteReport('${r.id}')" class="p-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition" title="Delete"><i class="fa-solid fa-trash text-xs"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function refreshAllViews() {
+            updateStatistics();
+            loadMapMarkers('All');
+            renderReportsList();
+            renderAdminTable();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeDefaultData();
+            updateStatistics();
+            initMap();
+            const today = new Date().toISOString().split('T')[0];
+            if(document.getElementById('report-date')) {
+                document.getElementById('report-date').value = today;
+            }
+        });
+    </script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Python + JS App</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+        #output { margin-top: 20px; font-weight: bold; color: green; }
+    </style>
+</head>
+<body>
+
+    <h1>Welcome to My Full-Stack App</h1>
+    <button id="loadBtn">Get Data from Python</button>
+    <div id="output"></div>
+
+    <script>
+        // JavaScript to fetch data from the Python API asynchronously
+        document.getElementById('loadBtn').addEventListener('click', async () => {
+            try {
+                let response = await fetch('/api/data');
+                let data = await response.json();
+                document.getElementById('output').innerText = data.message;
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        });
+    </script>
+
+</body>
+</html>
